@@ -1,10 +1,10 @@
-﻿# PowerShell script to convert Overpass Turbo GeoJSON to streets.js
+﻿﻿# PowerShell script to convert Overpass Turbo GeoJSON to streets.js
 # Run: powershell -ExecutionPolicy Bypass -File scripts\convert.ps1
 
 $ErrorActionPreference = "Stop"
 
-$geojsonPath = "C:\Users\User\.gigacode-desktop\uploads\1795350216126-export.geojson"
-$outputPath = "C:\Users\User\streets-quiz\src\data\streets.js"
+$geojsonPath = Join-Path $PSScriptRoot "..\export.geojson"
+$outputPath  = Join-Path $PSScriptRoot "..\src\data\streets.js"
 
 $targetStreets = @(
     "Газовая улица",

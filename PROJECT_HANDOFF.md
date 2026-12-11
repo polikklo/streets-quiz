@@ -56,19 +56,19 @@ npm run preview          # Предпросмотр сборки
 - **Node.js** работает через `C:\PROGRA~1\nodejs\node.exe` (прямой путь)
 - **npm** не работает через `cmd.exe` из-за кодировки, но работает через PowerShell
 - **Браузерная проверка недоступна** — нет доступа к DevTools из CLI
-- **Файлы проекта:** `C:\Users\User\streets-quiz\`
+- **Файлы проекта:** `streets-quiz/`
 - **Резервные копии:** не найдены в `*.bak`, `*.orig`, `*.backup`
 
 ### Как проверить сборку
 ```bash
-cd C:\Users\User\streets-quiz
+cd streets-quiz
 C:\PROGRA~1\nodejs\node.exe node_modules\vite\bin\vite.js build
 ```
 **Статус:** Сборка прошла успешно (957 модулей, 988 мс). Но это не доказывает корректность UI.
 
 ### Как запустить dev-сервер
 ```bash
-cd C:\Users\User\streets-quiz
+cd streets-quiz
 C:\PROGRA~1\nodejs\node.exe node_modules\vite\bin\vite.js
 ```
 

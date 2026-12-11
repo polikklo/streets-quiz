@@ -244,7 +244,7 @@ Answer ──(строковые названия)──> Street
     {
       "userId": "u_...",
       "email": "ivan@mail.ru",
-      "password": "123456",
+      "password": "example_password",
       "createdAt": "2026-11-22T19:43:17.123Z"
     }
   ]

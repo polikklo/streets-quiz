@@ -194,7 +194,7 @@
 
 ### 12.11.2026 — Создание проекта
 
-- Создан React + Vite проект в папке `C:\Users\User\streets-quiz`.
+- Создан React + Vite проект в папке `streets-quiz/`.
 - Установлены зависимости: react, react-dom, vite, react-leaflet, leaflet.
 - Реализованы все 5 функций из раздела 4 PRD.
 

@@ -1,0 +1,46 @@
+.supabase-error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background: #f7f5f2;
+  padding: 24px;
+}
+
+.supabase-error__content {
+  max-width: 480px;
+  background: #fbf3e4;
+  border: 2px solid #dca072;
+  border-radius: 24px;
+  padding: 32px;
+  text-align: center;
+}
+
+.supabase-error__title {
+  font-family: '"Bricolage Grotesque", "Arial Black", sans-serif';
+  font-size: 28px;
+  font-weight: 800;
+  color: #2b3a52;
+  margin: 0 0 16px;
+}
+
+.supabase-error__text {
+  font-family: '"Nunito", sans-serif';
+  font-size: 16px;
+  color: #2b3a52;
+  line-height: 1.6;
+  margin: 0 0 12px;
+}
+
+.supabase-error__text code {
+  background: #e7e2d5;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 14px;
+}
+
+.supabase-error__text a {
+  color: #d9652b;
+  text-decoration: underline;
+}

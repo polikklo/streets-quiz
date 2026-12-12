@@ -1,10 +1,12 @@
 import { MantineProvider } from '@mantine/core';
-import { useContext, useEffect } from 'react';
+import { useContext } from 'react';
 import { AuthProvider, AuthContext } from './context/AuthContext';
 import Quiz from './components/Quiz';
 import Login from './components/Login';
+import SupabaseError from './components/SupabaseError';
 import { streets } from './data/streets';
 import { validateStreets } from './data/validateStreets';
+import { supabase } from './lib/supabase';
 
 // Валидация данных при старте (не блокирует приложение)
 const validation = validateStreets(streets);
@@ -62,6 +64,11 @@ export default function App() {
 
 function AppContent() {
   const { currentUser, isLoading, logout } = useContext(AuthContext);
+
+  // Supabase не подключён — показываем понятное сообщение
+  if (!supabase) {
+    return <SupabaseError />;
+  }
 
   // Экран загрузки: ждём проверку сессии
   if (isLoading) {

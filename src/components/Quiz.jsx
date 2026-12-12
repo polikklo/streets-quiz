@@ -2,15 +2,12 @@ import { useState, useMemo, useEffect } from 'react';
 import { streets } from '../data/streets';
 import QuizMap from './QuizMap';
 import Results from './Results';
+import { saveRound } from '../lib/saveRound';
 import './Quiz.css';
 
 // Ключи localStorage для текущего пользователя
 function currentKey(userId) {
   return `mock_current_${userId}`;
-}
-
-function historyKey(userId) {
-  return `mock_history_${userId}`;
 }
 
 // Генерация уникального roundId для каждого раунда
@@ -41,6 +38,7 @@ export default function Quiz({ userId, onLogout }) {
   const [answers, setAnswers] = useState([]);
   const [showResults, setShowResults] = useState(false);
   const [roundId, setRoundId] = useState(null);
+  const [saveStatus, setSaveStatus] = useState(null); // 'saving' | 'saved' | 'error'
 
   const currentStreet = streets[index];
   const options = useMemo(() => generateOptions(currentStreet), [currentStreet]);
@@ -99,48 +97,49 @@ export default function Quiz({ userId, onLogout }) {
     }
   }, [isRestored, started, index, answers, showResults, roundId, userId]);
 
-  // Сохранение завершённой игры в историю (ровно один раз)
+  // Сохранение завершённой игры в Supabase (ровно один раз)
   useEffect(() => {
-    if (showResults && answers.length >= streets.length && answers.length > 0) {
-      try {
-        const current = JSON.parse(localStorage.getItem(currentKey(userId)) || '{}');
-        if (current.resultSaved) return;
+    if (!showResults || answers.length < streets.length || answers.length === 0) return;
+    if (saveStatus !== null) return;
+    if (!roundId) return;
 
-        const historyRaw = localStorage.getItem(historyKey(userId)) || '[]';
-        const history = JSON.parse(historyRaw);
-
-        // Проверка дублирования по roundId
-        if (roundId) {
-          const exists = history.some((entry) => entry.roundId === roundId);
-          if (exists) return;
-        }
-
-        const score = answers.filter((a) => a.isCorrect).length;
-        const errors = answers.filter((a) => !a.isCorrect);
-
-        history.push({
-          roundId: roundId || Date.now().toString(),
-          score,
-          total: streets.length,
-          errors,
-          date: new Date().toISOString(),
-        });
-
-        localStorage.setItem(historyKey(userId), JSON.stringify(history));
-        localStorage.setItem(
-          currentKey(userId),
-          JSON.stringify({
-            index,
-            answers,
-            roundId,
-            resultSaved: true,
-          })
-        );
-      } catch (e) {
-        // storage error
+    // Проверка resultSaved: если уже сохранено — не отправляем повторно
+    try {
+      const current = JSON.parse(localStorage.getItem(currentKey(userId)) || '{}');
+      if (current.resultSaved === true) {
+        setSaveStatus('saved');
+        return;
       }
+    } catch (e) {
+      // ignore
     }
-  }, [showResults, answers, roundId, userId]);
+
+    setSaveStatus('saving');
+
+    const score = answers.filter((a) => a.isCorrect).length;
+    const errors = answers.filter((a) => !a.isCorrect);
+
+    saveRound({ userId, roundId, score, total: streets.length, errors, level: null })
+      .then((result) => {
+        if (result.ok) {
+          setSaveStatus('saved');
+          localStorage.setItem(
+            currentKey(userId),
+            JSON.stringify({
+              index,
+              answers,
+              roundId,
+              resultSaved: true,
+            })
+          );
+        } else {
+          setSaveStatus('error');
+        }
+      })
+      .catch(() => {
+        setSaveStatus('error');
+      });
+  }, [showResults, answers, roundId, userId, saveStatus, index]);
 
   const handleStart = () => {
     const newRoundId = generateRoundId();
@@ -167,11 +166,16 @@ export default function Quiz({ userId, onLogout }) {
     setShowResults(false);
     setStarted(false);
     setRoundId(null);
+    setSaveStatus(null);
     try {
       localStorage.removeItem(currentKey(userId));
     } catch (e) {
       // storage error
     }
+  };
+
+  const handleRetry = () => {
+    setSaveStatus(null);
   };
 
   if (!started) {

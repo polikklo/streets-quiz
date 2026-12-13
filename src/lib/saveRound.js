@@ -38,5 +38,6 @@ export async function saveRound({ userId, roundId, score, total, errors, level }
     return { ok: true };
   }
 
-  return { ok: false, error: error.message };
+  console.error('Сохранение раунда:', error);
+  return { ok: false, error: 'Не удалось сохранить результат' };
 }

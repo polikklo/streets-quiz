@@ -27,7 +27,7 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  max-width: 320px;
+  max-width: 640px;
   margin-bottom: 24px;
 }
 
@@ -56,7 +56,7 @@
 
 .results__section {
   width: 100%;
-  max-width: 320px;
+  max-width: 640px;
   margin-bottom: 24px;
 }
 
@@ -82,14 +82,14 @@
 }
 
 .results__item {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   padding: 8px 0;
   font-family: 'Nunito', Arial, sans-serif;
   font-size: 15px;
   border-bottom: 1px solid #EDE3CC;
-  flex-wrap: wrap;
 }
 
 .results__item:last-child {
@@ -100,26 +100,25 @@
   color: #A63A2B;
   font-weight: 700;
   text-decoration: line-through;
-  max-width: 45%;
-  word-break: break-word;
+  text-align: right;
+  min-width: 0;
+  overflow-wrap: normal;
+  hyphens: none;
 }
 
 .results__arrow {
   color: #D6CCB4;
   font-size: 14px;
   flex-shrink: 0;
-  order: 3;
-  width: 100%;
-  text-align: center;
-  margin-top: -4px;
-  margin-bottom: -4px;
 }
 
 .results__correct {
   color: #3A5A35;
   font-weight: 700;
-  max-width: 45%;
-  word-break: break-word;
+  text-align: left;
+  min-width: 0;
+  overflow-wrap: normal;
+  hyphens: none;
 }
 
 .results__perfect {

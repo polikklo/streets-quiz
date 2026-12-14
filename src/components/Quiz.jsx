@@ -18,21 +18,24 @@ function generateRoundId() {
 // Валидация восстановленных данных
 function isValidData(data) {
   if (!data || typeof data !== 'object') return false;
+  if (data.level !== 'easy' && data.level !== 'hard') return false;
+  const count = streets.filter((s) => s.level === data.level).length;
   if (typeof data.index !== 'number') return false;
-  if (!Number.isInteger(data.index) || data.index < 0 || data.index >= streets.length) return false;
+  if (!Number.isInteger(data.index) || data.index < 0 || data.index >= count) return false;
   if (!Array.isArray(data.answers)) return false;
   for (const answer of data.answers) {
     if (!answer || typeof answer !== 'object') return false;
     if (typeof answer.wrong !== 'string' || typeof answer.correct !== 'string') return false;
     if (typeof answer.isCorrect !== 'boolean') return false;
   }
-  if (data.answers.length > streets.length) return false;
+  if (data.answers.length > count) return false;
   return true;
 }
 
 export default function Quiz({ userId, onLogout }) {
   const [isRestored, setIsRestored] = useState(false);
   const [started, setStarted] = useState(false);
+  const [selectedLevel, setSelectedLevel] = useState(null); // null | 'easy' | 'hard'
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState(null);
   const [answers, setAnswers] = useState([]);
@@ -40,9 +43,16 @@ export default function Quiz({ userId, onLogout }) {
   const [roundId, setRoundId] = useState(null);
   const [saveStatus, setSaveStatus] = useState(null); // 'saving' | 'saved' | 'error'
 
-  const currentStreet = streets[index];
-  const options = useMemo(() => generateOptions(currentStreet), [currentStreet]);
-  const isLast = index === streets.length - 1;
+  const levelStreets = useMemo(
+    () => (selectedLevel ? streets.filter((s) => s.level === selectedLevel) : streets),
+    [selectedLevel]
+  );
+  const currentStreet = levelStreets[index];
+  const options = useMemo(
+    () => generateOptions(currentStreet, levelStreets),
+    [currentStreet, levelStreets]
+  );
+  const isLast = index === levelStreets.length - 1;
 
   useEffect(() => {
     setSelected(null);
@@ -58,12 +68,14 @@ export default function Quiz({ userId, onLogout }) {
         localStorage.removeItem(currentKey(userId));
         return;
       }
+      const count = streets.filter((s) => s.level === data.level).length;
       setStarted(true);
+      setSelectedLevel(data.level);
       setIndex(data.index);
       setAnswers(data.answers);
       setSelected(null);
       setRoundId(data.roundId || null);
-      if (data.answers.length >= streets.length) {
+      if (data.answers.length >= count) {
         setShowResults(true);
       }
     } catch (e) {
@@ -80,6 +92,7 @@ export default function Quiz({ userId, onLogout }) {
   // Автосохранение прогресса при каждом изменении (только после восстановления)
   useEffect(() => {
     if (!isRestored) return;
+    if (!selectedLevel) return;
     if (started && !showResults) {
       try {
         localStorage.setItem(
@@ -88,6 +101,7 @@ export default function Quiz({ userId, onLogout }) {
             index,
             answers,
             roundId,
+            level: selectedLevel,
             resultSaved: false,
           })
         );
@@ -95,11 +109,12 @@ export default function Quiz({ userId, onLogout }) {
         // storage full or unavailable
       }
     }
-  }, [isRestored, started, index, answers, showResults, roundId, userId]);
+  }, [isRestored, started, selectedLevel, index, answers, showResults, roundId, userId]);
 
   // Сохранение завершённой игры в Supabase (ровно один раз)
   useEffect(() => {
-    if (!showResults || answers.length < streets.length || answers.length === 0) return;
+    if (!showResults || !selectedLevel) return;
+    if (answers.length < levelStreets.length || answers.length === 0) return;
     if (saveStatus !== null) return;
     if (!roundId) return;
 
@@ -119,7 +134,14 @@ export default function Quiz({ userId, onLogout }) {
     const score = answers.filter((a) => a.isCorrect).length;
     const errors = answers.filter((a) => !a.isCorrect);
 
-    saveRound({ userId, roundId, score, total: streets.length, errors, level: null })
+    saveRound({
+      userId,
+      roundId,
+      score,
+      total: levelStreets.length,
+      errors,
+      level: selectedLevel,
+    })
       .then((result) => {
         if (result.ok) {
           setSaveStatus('saved');
@@ -129,6 +151,7 @@ export default function Quiz({ userId, onLogout }) {
               index,
               answers,
               roundId,
+              level: selectedLevel,
               resultSaved: true,
             })
           );
@@ -139,12 +162,15 @@ export default function Quiz({ userId, onLogout }) {
       .catch(() => {
         setSaveStatus('error');
       });
-  }, [showResults, answers, roundId, userId, saveStatus, index]);
+  }, [showResults, answers, roundId, userId, saveStatus, index, selectedLevel, levelStreets]);
 
   const handleStart = () => {
-    const newRoundId = generateRoundId();
-    setRoundId(newRoundId);
     setStarted(true);
+  };
+
+  const handleSelectLevel = (level) => {
+    setRoundId(generateRoundId());
+    setSelectedLevel(level);
   };
 
   const handleSelect = (name) => {
@@ -164,7 +190,8 @@ export default function Quiz({ userId, onLogout }) {
     setSelected(null);
     setAnswers([]);
     setShowResults(false);
-    setStarted(false);
+    setStarted(true);
+    setSelectedLevel(null);
     setRoundId(null);
     setSaveStatus(null);
     try {
@@ -195,7 +222,27 @@ export default function Quiz({ userId, onLogout }) {
     );
   }
 
-  if (streets.length < 4) {
+  if (!selectedLevel) {
+    return (
+      <div className="splash">
+        <div className="splash__content">
+          <h1 className="splash__title">Выберите уровень</h1>
+          <p className="splash__subtitle">10 вопросов выбранной сложности</p>
+          <button className="splash__btn" onClick={() => handleSelectLevel('easy')}>
+            Лёгкий
+          </button>
+          <button className="splash__btn" onClick={() => handleSelectLevel('hard')}>
+            Сложный
+          </button>
+          <button className="login__switch" onClick={onLogout}>
+            Выйти
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (levelStreets.length < 4) {
     return (
       <div className="empty-list">
         <p>Недостаточно данных для викторины.</p>
@@ -209,7 +256,7 @@ export default function Quiz({ userId, onLogout }) {
     const errors = answers.filter((a) => !a.isCorrect);
     return (
       <div className="results-wrap">
-        <Results score={score} total={streets.length} errors={errors} onRestart={handleRestart} />
+        <Results score={score} total={levelStreets.length} errors={errors} onRestart={handleRestart} />
         <button className="login__switch" onClick={onLogout}>
           Выйти
         </button>
@@ -221,7 +268,7 @@ export default function Quiz({ userId, onLogout }) {
     <div className="quiz">
       <div className="quiz__header">
         <span className="quiz__progress">
-          {index + 1} ИЗ {streets.length}
+          {index + 1} ИЗ {levelStreets.length}
         </span>
       </div>
 
@@ -262,8 +309,8 @@ export default function Quiz({ userId, onLogout }) {
   );
 }
 
-function generateOptions(correct) {
-  const others = streets.filter((s) => s.name !== correct.name);
+function generateOptions(correct, pool) {
+  const others = pool.filter((s) => s.name !== correct.name);
   const shuffled = shuffleArray([...others]);
   const wrong = shuffled.slice(0, 3).map((s) => s.name);
   return shuffleArray([correct.name, ...wrong]);

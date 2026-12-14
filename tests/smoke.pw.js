@@ -28,6 +28,9 @@ test('login → start round → question visible', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Начать', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Начать', exact: true }).click();
 
+  await expect(page.getByRole('heading', { name: 'Выберите уровень' })).toBeVisible();
+  await page.getByRole('button', { name: 'Лёгкий', exact: true }).click();
+
   await expect(page.getByText('Как называется эта улица?')).toBeVisible();
   await expect(page.getByText(/^\d+\s+из\s+\d+$/i)).toBeVisible();
 });
